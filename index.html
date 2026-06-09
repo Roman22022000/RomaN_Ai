@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Digital Carpet V10</title>
+<style>
+body{
+    margin:0;
+    background:#111;
+    color:#fff;
+    font-family:Arial,sans-serif;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    overflow:hidden;
+}
+#main{
+    flex:1;
+    overflow:auto;
+    padding:4px;
+}
+#grid{
+    display:grid;
+    grid-template-columns:repeat(100,10px);
+    grid-auto-rows:10px;
+    gap:1px;
+    background:#222;
+    padding:4px;
+    width:max-content;
+}
+.cell{
+    width:10px;
+    height:10px;
+    background:#000;
+    cursor:pointer;
+}
+.locked{
+    cursor:not-allowed;
+}
+#side{
+    width:100%;
+    background:#1a1a1a;
+    border-top:2px solid #333;
+    padding:4px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:4px;
+}
+.color{
+    width:32px;
+    height:32px;
+    border:2px solid transparent;
+    cursor:pointer;
+}
+.selected{border-color:#fff;}
+#info,#coords,#rows{
+    width:100%;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<div id="main">
+    <div id="grid"></div>
+</div>
+
+<div id="side">
+<div class="color selected" data-color="#ffffff" style="background:#ffffff"></div>
+<div class="color" data-color="#ff0000" style="background:#ff0000"></div>
+<div class="color" data-color="#00ff00" style="background:#00ff00"></div>
+<div class="color" data-color="#0000ff" style="background:#0000ff"></div>
+<div class="color" data-color="#ffff00" style="background:#ffff00"></div>
+<div class="color" data-color="#ff00ff" style="background:#ff00ff"></div>
+<div class="color" data-color="#00ffff" style="background:#00ffff"></div>
+<div class="color" data-color="#000000" style="background:#000000"></div>
+
+<div id="info">Ширина: 50 клеток. Рабочая область: 100 строк. История видна и прокручивается.</div>
+<div id="coords">X:0 Y:0</div>
+<div id="rows">Строк ковра: 100</div>
+</div>
+
+<script>
+const widthCells = 100;
+const visibleRows = 100;
+
+let selectedColor = "#ffffff";
+let carpet = [];
+let scrollOffset = 0;
+
+function createRow(){
+    return Array(widthCells).fill("#000000");
+}
+
+for(let i=0;i<visibleRows;i++){
+    carpet.push(createRow());
+}
+
+const grid = document.getElementById("grid");
+
+function render(){
+    grid.innerHTML = "";
+
+    const startRow = Math.max(0, carpet.length - visibleRows - scrollOffset);
+    const endRow = Math.min(carpet.length, startRow + visibleRows);
+
+    const firstEditableRow = Math.max(0, carpet.length - visibleRows);
+
+    for(let rowIndex = startRow; rowIndex < endRow; rowIndex++){
+
+        for(let columnIndex = 0; columnIndex < widthCells; columnIndex++){
+
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.style.background = carpet[rowIndex][columnIndex];
+
+            const editable = rowIndex >= firstEditableRow;
+
+            if(!editable){
+                cell.classList.add("locked");
+                cell.title = "История ковра";
+            }
+
+            cell.onmouseenter = function(){
+                document.getElementById("coords").textContent =
+                    "X:" + columnIndex + " Y:" + rowIndex;
+            };
+
+            cell.onclick = function(){
+                if(!editable) return;
+
+                carpet[rowIndex][columnIndex] = selectedColor;
+                cell.style.background = selectedColor;
+            };
+
+            grid.appendChild(cell);
+        }
+    }
+
+    document.getElementById("rows").textContent =
+        "Строк ковра: " + carpet.length;
+}
+
+function addNewRow(){
+    carpet.push(createRow());
+
+    // История сохраняется всегда, просто добавляем строку.
+    render();
+}
+
+setInterval(addNewRow, 5000);
+
+window.addEventListener("wheel", function(event){
+
+    if(event.deltaY > 0){
+        scrollOffset += 5;
+    }else{
+        scrollOffset -= 5;
+    }
+
+    if(scrollOffset < 0){
+        scrollOffset = 0;
+    }
+
+    const maximumOffset = Math.max(0, carpet.length - visibleRows);
+
+    if(scrollOffset > maximumOffset){
+        scrollOffset = maximumOffset;
+    }
+
+    render();
+});
+
+document.querySelectorAll(".color").forEach(function(element){
+    element.onclick = function(){
+        document.querySelectorAll(".color").forEach(function(c){
+            c.classList.remove("selected");
+        });
+        element.classList.add("selected");
+        selectedColor = element.dataset.color;
+    };
+});
+
+render();
+</script>
+</body>
+</html>
