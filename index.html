@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Digital Carpet V10</title>
+<title>Digital Carpet V11</title>
 <style>
+*{
+    -webkit-tap-highlight-color: transparent;
+}
+
 body{
     margin:0;
     background:#111;
@@ -15,11 +19,13 @@ body{
     height:100vh;
     overflow:hidden;
 }
+
 #main{
     flex:1;
     overflow:auto;
     padding:4px;
 }
+
 #grid{
     display:grid;
     grid-template-columns:repeat(100,10px);
@@ -29,15 +35,24 @@ body{
     padding:4px;
     width:max-content;
 }
+
 .cell{
     width:10px;
     height:10px;
     background:#000;
     cursor:pointer;
+    outline:none;
+    user-select:none;
 }
+
+.cell:focus{
+    outline:none;
+}
+
 .locked{
     cursor:not-allowed;
 }
+
 #side{
     width:100%;
     background:#1a1a1a;
@@ -48,13 +63,18 @@ body{
     justify-content:center;
     gap:4px;
 }
+
 .color{
     width:32px;
     height:32px;
     border:2px solid transparent;
     cursor:pointer;
 }
-.selected{border-color:#fff;}
+
+.selected{
+    border-color:#fff;
+}
+
 #info,#coords,#rows{
     width:100%;
     text-align:center;
@@ -77,9 +97,9 @@ body{
 <div class="color" data-color="#00ffff" style="background:#00ffff"></div>
 <div class="color" data-color="#000000" style="background:#000000"></div>
 
-<div id="info">Ширина: 50 клеток. Рабочая область: 100 строк. История видна и прокручивается.</div>
+<div id="info">История уже создана. Колесо мыши показывает прошлые строки.</div>
 <div id="coords">X:0 Y:0</div>
-<div id="rows">Строк ковра: 100</div>
+<div id="rows">Строк ковра: 0</div>
 </div>
 
 <script>
@@ -94,29 +114,34 @@ function createRow(){
     return Array(widthCells).fill("#000000");
 }
 
-for(let i=0;i<visibleRows;i++){
+// Создаем историю сразу, чтобы она отображалась при прокрутке
+for(let i=0;i<300;i++){
     carpet.push(createRow());
 }
 
 const grid = document.getElementById("grid");
 
 function render(){
+
     grid.innerHTML = "";
 
     const startRow = Math.max(0, carpet.length - visibleRows - scrollOffset);
     const endRow = Math.min(carpet.length, startRow + visibleRows);
 
-    const firstEditableRow = Math.max(0, carpet.length - visibleRows);
+    const firstEditableRow =
+        Math.max(0, carpet.length - visibleRows);
 
-    for(let rowIndex = startRow; rowIndex < endRow; rowIndex++){
+    for(let rowIndex=startRow; rowIndex<endRow; rowIndex++){
 
-        for(let columnIndex = 0; columnIndex < widthCells; columnIndex++){
+        for(let columnIndex=0; columnIndex<widthCells; columnIndex++){
 
             const cell = document.createElement("div");
+
             cell.className = "cell";
             cell.style.background = carpet[rowIndex][columnIndex];
 
-            const editable = rowIndex >= firstEditableRow;
+            const editable =
+                rowIndex >= firstEditableRow;
 
             if(!editable){
                 cell.classList.add("locked");
@@ -129,10 +154,16 @@ function render(){
             };
 
             cell.onclick = function(){
-                if(!editable) return;
 
-                carpet[rowIndex][columnIndex] = selectedColor;
-                cell.style.background = selectedColor;
+                if(!editable){
+                    return;
+                }
+
+                carpet[rowIndex][columnIndex] =
+                    selectedColor;
+
+                cell.style.background =
+                    selectedColor;
             };
 
             grid.appendChild(cell);
@@ -145,14 +176,12 @@ function render(){
 
 function addNewRow(){
     carpet.push(createRow());
-
-    // История сохраняется всегда, просто добавляем строку.
     render();
 }
 
-setInterval(addNewRow, 5000);
+setInterval(addNewRow,5000);
 
-window.addEventListener("wheel", function(event){
+window.addEventListener("wheel",function(event){
 
     if(event.deltaY > 0){
         scrollOffset += 5;
@@ -164,7 +193,8 @@ window.addEventListener("wheel", function(event){
         scrollOffset = 0;
     }
 
-    const maximumOffset = Math.max(0, carpet.length - visibleRows);
+    const maximumOffset =
+        Math.max(0, carpet.length - visibleRows);
 
     if(scrollOffset > maximumOffset){
         scrollOffset = maximumOffset;
@@ -174,10 +204,13 @@ window.addEventListener("wheel", function(event){
 });
 
 document.querySelectorAll(".color").forEach(function(element){
+
     element.onclick = function(){
+
         document.querySelectorAll(".color").forEach(function(c){
             c.classList.remove("selected");
         });
+
         element.classList.add("selected");
         selectedColor = element.dataset.color;
     };
